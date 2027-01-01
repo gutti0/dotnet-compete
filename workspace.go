@@ -97,11 +97,13 @@ type task struct {
 }
 
 func newContest(args []string) error {
-	var offline bool
+	var offline, chrome bool
 	var override string
 	var params []string
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
+		case "--chrome":
+			chrome = true
 		case "--offline":
 			offline = true
 		case "--template":
@@ -133,7 +135,15 @@ func newContest(args []string) error {
 		return err
 	}
 	var tasks []task
-	if offline {
+	if chrome && offline {
+		return errors.New("choose either --chrome or --offline")
+	}
+	if chrome {
+		tasks, err = bridgeWait("https://atcoder.jp/contests/"+root+"/tasks?lang=ja", transfer{Kind: "new", Contest: root}, letters, "")
+		if err != nil {
+			return err
+		}
+	} else if offline {
 		if letters == "" {
 			letters = "ABCDEFG"
 		}

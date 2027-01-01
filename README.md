@@ -2,6 +2,31 @@
 
 AtCoder の C# 解答を VS Code で書き、サンプルを一括テストするための Go 製 CLI です。
 
+## Chrome 連携の試験版（Windows x64）
+
+このブランチの [Actions](https://github.com/gutti0/dotnet-compete/actions/workflows/build.yml?query=branch%3Afeature%2Fchrome-bridge) から `windows-x64` を取得し、中の ZIP も展開します。通常版と別のフォルダーに置いてください。試験版は `update` 対象外です。
+
+1. Chrome で `chrome://extensions` を開き、デベロッパーモードを有効にします。「パッケージ化されていない拡張機能を読み込む」で展開した `chrome` フォルダーを選択します。拡張を固定して、表示された32文字の拡張IDをコピーします。
+2. 展開先の PowerShell で以下を実行します。IDは自分の拡張のものに置き換えてください。
+3. 普段の Chrome で AtCoder にログインして参加登録を済ませます。CLI が開いたページで、必要な認証を手動で完了してから拡張をクリックします。別の既定ブラウザーが開いた場合は、CLI が表示した URL を Chrome で開きます。
+
+```powershell
+$cli = (Resolve-Path .\dotnet-compete.exe).Path
+& $cli chrome install YOUR_EXTENSION_ID
+# 解答の親ディレクトリに移動してから実行
+& $cli new abc350 --chrome
+# 問題一覧で拡張をクリック。生成完了後に移動
+cd abc350
+& $cli fetch a --chrome   # 個別に取得する場合。問題ページでクリック
+& $cli submit a --chrome  # 提出ページでクリック。送信は手動
+```
+
+- `--chrome` は毎回指定します。省略時は従来の処理です。VS Code には新規作成時に `compete: chrome fetch` と `compete: chrome submit` を追加します。タスクで試験版を使うには、試験版のフォルダーを Path の先頭に置いて VS Code を起動してください。
+- 提出時はコマンド開始時点の保存済み Program.cs を渡します。拡張でクリップボードを上書きします。C# を選択し、空のエディターに入力するボタンか Ctrl+V を使ってください。問題・言語・コードを確認して公式画面から手動で提出します。クリップボード履歴や同期の設定にご注意ください。
+- 拡張はクリックした AtCoder タブで動作します。一括取得時は全問題ページを同じサイトから読み込みます。CLI に渡すのは操作種別、コンテストと問題の識別情報、サンプル入出力です。Cookie、認証トークン、ページの HTML は渡しません。CLI は同一 Windows ユーザーの名前付きパイプで1操作だけ待ち受けます。5分でタイムアウトします。
+- `chrome install` は現在のユーザーの Chrome Native Messaging 登録と `%APPDATA%\dotnet-compete\chrome-host.json` を作成します。exe を移動した場合や拡張IDが変わった場合は再登録します。解除時は `& $cli chrome remove` を実行して Chrome から拡張を削除します。
+- 自動提出は行いません。認証やコンテスト中の実環境での動作は未検証です。従来の機能については以下を参照してください。
+
 ## Windows x64 で始める
 
 .NET 10 SDK と VS Code の C# 拡張（C# Dev Kit に同梱）を用意します。

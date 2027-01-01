@@ -80,6 +80,36 @@
         "reveal": "always",
         "focus": true
       }
+    },
+    {
+      "label": "compete: chrome fetch",
+      "type": "process",
+      "command": "dotnet-compete",
+      "args": [
+        "fetch",
+        "${fileDirname}",
+        "--chrome"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "focus": true
+      }
+    },
+    {
+      "label": "compete: chrome submit",
+      "type": "process",
+      "command": "dotnet-compete",
+      "args": [
+        "submit",
+        "${fileDirname}",
+        "--chrome"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "focus": true
+      }
     }
   ]
 }

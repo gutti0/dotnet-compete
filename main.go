@@ -15,7 +15,11 @@ var templates embed.FS
 var version = "dev"
 var nameRE = regexp.MustCompile("^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
 
-const usage = `dotnet compete new CONTEST [LETTERS] [--offline] [--template FILE]
+const usage = `dotnet compete chrome install EXTENSION_ID | chrome remove
+dotnet compete new CONTEST --chrome
+dotnet compete fetch A --chrome
+dotnet compete submit A --chrome         share with Chrome for manual submission
+dotnet compete new CONTEST [LETTERS] [--offline] [--template FILE]
 dotnet compete template [set FILE|reset]  show, register or clear template
 dotnet compete update [--check]          update Windows x64 executable
 dotnet compete fetch A [TASK_ID]        download samples (login fallback)
@@ -39,6 +43,12 @@ func cli(args []string) error {
 		fmt.Println(usage)
 		return nil
 	}
+	if strings.HasPrefix(args[0], "chrome-extension://") {
+		return nativeHost(args[0])
+	}
+	if args[0] == "chrome" {
+		return chromeSetup(args[1:])
+	}
 	if args[0] == "version" || args[0] == "--version" {
 		fmt.Println(version)
 		return nil
@@ -53,6 +63,10 @@ func cli(args []string) error {
 		return templateCommand(args[1:])
 	case "update":
 		return update(args[1:])
+	}
+	chrome := (args[0] == "submit" || args[0] == "fetch") && args[len(args)-1] == "--chrome"
+	if chrome {
+		args = args[:len(args)-1]
 	}
 	if len(args) < 2 || len(args) > 3 {
 		return fmt.Errorf("%s", usage)
@@ -75,6 +89,9 @@ func cli(args []string) error {
 	}
 	if _, err = os.Stat(filepath.Join(dir, "Main.csproj")); err != nil {
 		return err
+	}
+	if chrome {
+		return chromeProblem(dir, extra, op)
 	}
 	switch op {
 	case "fetch", "live":

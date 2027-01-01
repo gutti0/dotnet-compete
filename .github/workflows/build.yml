@@ -1,7 +1,7 @@
 name: Build dotnet-compete
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/chrome-bridge']
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - run: node --check chrome/page.js
+      - run: node --check chrome/popup.js
       - run: go vet ./...
       - run: go test -v ./...
   package:
@@ -48,7 +50,7 @@ jobs:
             echo "release_tag=$version" >> "$GITHUB_OUTPUT"
           fi
           GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-X main.version=$version" -o dotnet-compete.exe .
-          zip dotnet-compete-windows-amd64.zip dotnet-compete.exe README.md
+          zip -r dotnet-compete-windows-amd64.zip dotnet-compete.exe README.md chrome
           sha256sum dotnet-compete-windows-amd64.zip > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
