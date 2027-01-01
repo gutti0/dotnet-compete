@@ -4,7 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"crypto/sha256"
-	"encoding/json"
+
 	"errors"
 	"fmt"
 	"io"
@@ -100,23 +100,36 @@ func install(exe string, data []byte) error {
 	}
 	return nil
 }
+
+// Resolve the stable release without consuming the unauthenticated REST API quota.
+func latestTag() (string, error) {
+	base := "https://github.com/" + repository + "/releases/"
+	client := http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	res, err := client.Get(base + "latest")
+	if err != nil {
+		return "", err
+	}
+	defer res.Body.Close()
+	if res.StatusCode < 300 || res.StatusCode >= 400 {
+		return "", fmt.Errorf("release lookup: %s", res.Status)
+	}
+	loc, err := res.Location()
+	if err != nil {
+		return "", err
+	}
+	tag, ok := strings.CutPrefix(loc.String(), base+"tag/")
+	if !ok || !semver.IsValid(tag) || semver.Canonical(tag) != tag || semver.Prerelease(tag) != "" {
+		return "", errors.New("invalid release version")
+	}
+	return tag, nil
+}
 func update(args []string) error {
 	if len(args) > 1 || len(args) == 1 && args[0] != "--check" {
 		return errors.New("update [--check]")
 	}
-	meta, e := download("https://api.github.com/repos/"+repository+"/releases/latest", 1<<20)
+	tag, e := latestTag()
 	if e != nil {
 		return e
-	}
-	var latest struct {
-		Tag string `json:"tag_name"`
-	}
-	if e = json.Unmarshal(meta, &latest); e != nil {
-		return e
-	}
-	tag := latest.Tag
-	if !semver.IsValid(tag) || semver.Canonical(tag) != tag || semver.Prerelease(tag) != "" {
-		return errors.New("invalid release version")
 	}
 	fmt.Println("Installed:", version, "Latest:", tag)
 	if len(args) > 0 {
