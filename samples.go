@@ -71,30 +71,50 @@ func nodeText(n *html.Node) string {
 	}
 	return b.String()
 }
-func fetch(dir, id string) error {
+
+type problem struct{ contest, id string }
+
+func identify(dir, id string) (problem, error) {
 	contest := filepath.Base(filepath.Dir(dir))
-	if !nameRE.MatchString(contest) {
-		return errors.New("invalid contest name")
-	}
 	if id == "" {
 		id = strings.ReplaceAll(contest, "-", "_") + "_" + strings.ToLower(filepath.Base(dir))
 	}
-	if !nameRE.MatchString(id) {
-		return errors.New("invalid task ID")
+	if !nameRE.MatchString(contest) || !nameRE.MatchString(id) {
+		return problem{}, errors.New("invalid contest or task ID")
 	}
-	url := "https://atcoder.jp/contests/" + contest + "/tasks/" + id + "?lang=ja"
+	return problem{contest, id}, nil
+}
+func (p problem) base() string { return "https://atcoder.jp/contests/" + p.contest }
+func publicSamples(url string) (map[string]string, error) {
 	client := http.Client{Timeout: 15 * time.Second}
 	resp, err := client.Get(url)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return fmt.Errorf("%s: %s", url, resp.Status)
+		return nil, fmt.Errorf("%s: %s", url, resp.Status)
 	}
-	files, err := parseSamples(io.LimitReader(resp.Body, 4<<20))
+	return parseSamples(io.LimitReader(resp.Body, 4<<20))
+}
+func fetch(dir, id string, live bool) error {
+	p, err := identify(dir, id)
 	if err != nil {
 		return err
+	}
+	url := p.base() + "/tasks/" + p.id + "?lang=ja"
+	var files map[string]string
+	if !live {
+		files, err = publicSamples(url)
+	}
+	if live || err != nil {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Public fetch failed:", err, "Trying browser login.")
+		}
+		files, err = browserSamples(url)
+		if err != nil {
+			return err
+		}
 	}
 	dest := filepath.Join(dir, "test")
 	if err = os.MkdirAll(dest, 0755); err != nil {

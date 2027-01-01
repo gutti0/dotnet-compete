@@ -23,6 +23,27 @@ code .
 開いている VS Code が変更前の Path を使っている場合は全ウィンドウを終了してから起動してください。
 `dotnet compete` と `dotnet-compete` は同じ CLI を呼び出します。
 
+## 開催中のコンテストと提出
+
+Chrome または Edge も必要です。通常のブラウザーとは別のプロファイルを使用します。
+事前に AtCoder で参加登録を済ませてください。
+
+```powershell
+dotnet compete login
+# コンテストのフォルダーで実行
+dotnet compete live a
+dotnet compete test a
+dotnet compete preview a
+dotnet compete submit a
+```
+
+- 起動したブラウザーで atcoder.jp にログインします。ログイン待ちの制限は5分です。ログイン状態を保持したい場合はサイトのログイン維持設定を利用してください。認証が切れた場合は再ログインします。
+- Windows の専用プロファイルは `%APPDATA%\dotnet-compete\browser` です。共有や Git への追加は避けてください。利用後にログイン情報を消すには専用ブラウザーの終了後、このディレクトリを削除します。ブラウザーを指定するには環境変数 `DOTNET_COMPETE_BROWSER` に実行ファイルのフルパスを設定してください。
+- `fetch` は公開アクセス失敗時にブラウザーに切り替えます。`live` は最初から専用ブラウザーを使います。いずれも既存サンプルは保持します。取得できない場合は手動で A/test/1.in と A/test/1.out を保存できます。
+- `preview` は提出フォームと通常版 C#（非 AOT）の言語を確認します。ソースコードは送信しません。`submit` は保存済みの Program.cs のみを対象に、ターミナルに `yes` と入力すると一度だけ送信します。テストは別途実行してください。結果が不明な場合、再送前に必ず AtCoder の「自分の提出」を確認してください。
+- 古い問題などでは `dotnet compete submit a abc001_1` のように第2引数でタスクIDを指定してください。fetch / live / preview も同様です。指定は保存されません。
+- 専用ブラウザーは一度に1コマンドで使用します。サイト側のフォーム・認証仕様の変更によって動作しない場合があります。
+
 ## VS Code
 
 コンテストのフォルダーを開き、対象の `A/Program.cs` などを保存してから操作します。
@@ -33,7 +54,8 @@ code .
 | F5 | Debug ビルドしてデバッグ。統合ターミナルに入力 |
 | Ctrl + F5 | 同じ構成でデバッガなしで実行 |
 | Ctrl + Shift + B | Release ビルドして全サンプルをテスト |
-| タスクの実行 → compete: fetch | 開いている問題の公開サンプル取得 |
+| タスクの実行 → compete: fetch / live | サンプル取得 |
+| タスクの実行 → compete: preview / submit | 提出先確認 / 確認付き提出 |
 | Ctrl + K → Ctrl + 8 | region をまとめて折り畳む |
 
 各問題に独立した Main.csproj を生成します。提出するのは Program.cs だけです。
@@ -54,7 +76,6 @@ dotnet compete test a 2          # 2番だけ照合
 dotnet compete build a           # Debug ビルド
 ```
 
-- fetch は公開ページ専用です。既存のファイルを保持します。ログインが必要な場合は A/test/1.in と A/test/1.out のように手動で保存してください。自動提出は行いません。
 - test は1回ビルドし、ケースごとに別プロセスで実行します。空白区切りで完全一致を判定します。許容誤差、複数正解、対話問題には対応しません。ローカル制限は起動込みで各3秒、標準出力1 MiBです。失敗やケースなしの場合は終了コード1です。
 - C# 13、net10.0 を使用します。ジャッジと利用可能なAPIや実行時間が異なる場合があります。
 
@@ -70,4 +91,4 @@ go install .
 
 Go のインストール先（通常は GOPATH/bin）を Path に追加してください。.NET SDK がない場合は結合テストがスキップされます。
 GitHub Actions では Windows と Linux でテストし、Windows x64 の ZIP と SHA256SUMS を生成します。
-メンテナーが v0.1.0 のような vX.Y.Z タグを push すると GitHub Release を作成します。
+メンテナーが vX.Y.Z タグを push するか、main の先頭コミットのメッセージを「Release vX.Y.Z」の1行だけにして push すると、テスト成功後に GitHub Release を作成します。X、Y、Z は数字です。

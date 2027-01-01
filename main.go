@@ -16,7 +16,11 @@ var version = "dev"
 var nameRE = regexp.MustCompile("^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
 
 const usage = `dotnet compete new CONTEST [LETTERS]     create workspace (default ABCDEFG)
-dotnet compete fetch A [TASK_ID]        download public AtCoder samples
+dotnet compete fetch A [TASK_ID]        download samples (login fallback)
+dotnet compete live A [TASK_ID]         fetch in signed-in browser
+dotnet compete login                    sign in to the dedicated browser
+dotnet compete submit A [TASK_ID]       confirm and submit Program.cs
+dotnet compete preview A [TASK_ID]      check form without submitting
 dotnet compete run A [CASE]             run interactively or with test/CASE.in
 dotnet compete test A [CASE]            compare samples (3s per case)
 dotnet compete build A                  build for VS Code debugging
@@ -36,6 +40,9 @@ func cli(args []string) error {
 	if args[0] == "version" || args[0] == "--version" {
 		fmt.Println(version)
 		return nil
+	}
+	if len(args) == 1 && args[0] == "login" {
+		return browser("https://atcoder.jp/login", nil)
 	}
 	if len(args) < 2 || len(args) > 3 {
 		return fmt.Errorf("%s", usage)
@@ -62,8 +69,10 @@ func cli(args []string) error {
 		return err
 	}
 	switch op {
-	case "fetch":
-		return fetch(dir, extra)
+	case "fetch", "live":
+		return fetch(dir, extra, op == "live")
+	case "preview", "submit":
+		return submit(dir, extra, op == "preview")
 	case "build", "run", "test":
 	default:
 		return fmt.Errorf("%s", usage)
