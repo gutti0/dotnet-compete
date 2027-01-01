@@ -72,3 +72,5 @@ func TestDotnet(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func create(root, letters string) error { return newContest([]string{root, letters, "--offline"}) }

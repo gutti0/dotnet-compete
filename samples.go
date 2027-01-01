@@ -24,6 +24,9 @@ func parseSamples(r io.Reader) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	return sampleNodes(doc)
+}
+func sampleNodes(doc *html.Node) (map[string]string, error) {
 	files := map[string]string{}
 	for n := range doc.Descendants() {
 		if n.Data != "h3" {
@@ -77,6 +80,14 @@ type problem struct{ contest, id string }
 func identify(dir, id string) (problem, error) {
 	contest := filepath.Base(filepath.Dir(dir))
 	if id == "" {
+		b, err := os.ReadFile(filepath.Join(dir, ".task-id"))
+		if err == nil {
+			id = strings.TrimSpace(string(b))
+		} else if !os.IsNotExist(err) {
+			return problem{}, err
+		}
+	}
+	if id == "" {
 		id = strings.ReplaceAll(contest, "-", "_") + "_" + strings.ToLower(filepath.Base(dir))
 	}
 	if !nameRE.MatchString(contest) || !nameRE.MatchString(id) {
@@ -116,6 +127,10 @@ func fetch(dir, id string, live bool) error {
 			return err
 		}
 	}
+	return saveSamples(dir, files)
+}
+func saveSamples(dir string, files map[string]string) error {
+	var err error
 	dest := filepath.Join(dir, "test")
 	if err = os.MkdirAll(dest, 0755); err != nil {
 		return err

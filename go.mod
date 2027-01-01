@@ -5,6 +5,7 @@ go 1.25.5
 require (
 	github.com/chromedp/cdproto v0.0.0-20250724212937-08a3db8b4327
 	github.com/chromedp/chromedp v0.14.2
+	golang.org/x/mod v0.32.0
 	golang.org/x/net v0.53.0
 )
 

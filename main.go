@@ -15,7 +15,9 @@ var templates embed.FS
 var version = "dev"
 var nameRE = regexp.MustCompile("^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
 
-const usage = `dotnet compete new CONTEST [LETTERS]     create workspace (default ABCDEFG)
+const usage = `dotnet compete new CONTEST [LETTERS] [--offline] [--template FILE]
+dotnet compete template [set FILE|reset]  show, register or clear template
+dotnet compete update [--check]          update Windows x64 executable
 dotnet compete fetch A [TASK_ID]        download samples (login fallback)
 dotnet compete live A [TASK_ID]         fetch in signed-in browser
 dotnet compete login                    sign in to the dedicated browser
@@ -44,6 +46,14 @@ func cli(args []string) error {
 	if len(args) == 1 && args[0] == "login" {
 		return browser("https://atcoder.jp/login", nil)
 	}
+	switch args[0] {
+	case "new":
+		return newContest(args[1:])
+	case "template":
+		return templateCommand(args[1:])
+	case "update":
+		return update(args[1:])
+	}
 	if len(args) < 2 || len(args) > 3 {
 		return fmt.Errorf("%s", usage)
 	}
@@ -55,9 +65,7 @@ func cli(args []string) error {
 			return fmt.Errorf("invalid argument %q", extra)
 		}
 	}
-	if op == "new" {
-		return create(target, extra)
-	}
+
 	if len(target) == 1 {
 		target = strings.ToUpper(target)
 	}
@@ -106,51 +114,4 @@ func cli(args []string) error {
 		cmd.Stdin = f
 	}
 	return cmd.Run()
-}
-
-func create(root, letters string) error {
-	if !nameRE.MatchString(root) {
-		return fmt.Errorf("invalid contest name")
-	}
-	if letters == "" {
-		letters = "ABCDEFG"
-	}
-	letters = strings.ToUpper(letters)
-	if !regexp.MustCompile("^[A-Z]+$").MatchString(letters) {
-		return fmt.Errorf("expected letters like ABCD")
-	}
-	if err := os.Mkdir(root, 0755); err != nil {
-		return err
-	}
-	files := map[string]string{}
-	for _, f := range []string{"tasks.json", "launch.json", "settings.json"} {
-		files[filepath.Join(".vscode", f)] = f
-	}
-	for _, p := range strings.Split(letters, "") {
-		for _, f := range []string{"Main.csproj", "Program.cs"} {
-			files[filepath.Join(p, f)] = f
-		}
-	}
-	for path, src := range files {
-		data, err := templates.ReadFile("templates/" + src)
-		if err != nil {
-			return err
-		}
-		if src == "Program.cs" {
-			if custom, e := os.ReadFile("template.cs"); e == nil {
-				data = custom
-			} else if !os.IsNotExist(e) {
-				return e
-			}
-		}
-		dst := filepath.Join(root, path)
-		if err = os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
-			return err
-		}
-		if err = os.WriteFile(dst, data, 0644); err != nil {
-			return err
-		}
-	}
-	fmt.Println("code", root)
-	return nil
 }

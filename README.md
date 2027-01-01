@@ -16,12 +16,41 @@ $env:Path = "$PWD;$env:Path"
 dotnet compete version
 dotnet compete new abc350
 cd abc350
-dotnet compete fetch a
 code .
 ```
 
 開いている VS Code が変更前の Path を使っている場合は全ウィンドウを終了してから起動してください。
 `dotnet compete` と `dotnet-compete` は同じ CLI を呼び出します。
+
+## 全問の準備とテンプレート
+
+`new abc350` は AtCoder の問題一覧と全問題ページを読み、各問の Program.cs・Main.csproj・全サンプル入出力と、問題へのリンク集 TASKS.md を生成します。問題文の全文は保存しません。公開アクセスできない場合は専用ブラウザーを使用します。問題IDは各フォルダーの .task-id に記録し、提出にも使います。
+
+```powershell
+dotnet compete template set "D:\競プロ\My Library.cs"
+dotnet compete template show
+dotnet compete new abc350
+dotnet compete new abc351 --template ".\Other.cs"
+dotnet compete new abc352 --offline
+dotnet compete template reset
+```
+
+登録時に保存するのは元ファイルの絶対パスだけです。UTF-8 の単一ファイルを指定してください。生成時に元ファイルの最新の内容を各問の Program.cs にコピーします。生成後に元ファイルを編集しても既存の解答は変わりません。
+
+優先順は `--template` → 登録済みパス → 実行場所の template.cs → 内蔵テンプレートです。登録済みファイルが移動した場合は再登録か reset を行ってください。reset は登録だけを解除します。
+
+開始前や通信できない場合は `--offline` で A〜G を作成できます。作成済みのフォルダーでは `fetch a` などで個別に取得してください。new は既存ディレクトリを上書きしません。
+
+## Windows x64 版の更新
+
+v0.1.0 からは一度だけ手動で最新版に入れ替えてください。v0.2.0 以降は以下のコマンドを利用できます。
+
+```powershell
+dotnet compete update --check
+dotnet compete update
+```
+
+GitHub Releases の最新安定版が新しい場合、公開された SHA256SUMS と ZIP を照合し、実行中の exe を置き換えます。インストール先への書き込み権限が必要です。登録設定と生成済みのファイルはそのままです。
 
 ## 開催中のコンテストと提出
 
@@ -41,7 +70,7 @@ dotnet compete submit a
 - Windows の専用プロファイルは `%APPDATA%\dotnet-compete\browser` です。共有や Git への追加は避けてください。利用後にログイン情報を消すには専用ブラウザーの終了後、このディレクトリを削除します。ブラウザーを指定するには環境変数 `DOTNET_COMPETE_BROWSER` に実行ファイルのフルパスを設定してください。
 - `fetch` は公開アクセス失敗時にブラウザーに切り替えます。`live` は最初から専用ブラウザーを使います。いずれも既存サンプルは保持します。取得できない場合は手動で A/test/1.in と A/test/1.out を保存できます。
 - `preview` は提出フォームと通常版 C#（非 AOT）の言語を確認します。ソースコードは送信しません。`submit` は保存済みの Program.cs のみを対象に、ターミナルに `yes` と入力すると一度だけ送信します。テストは別途実行してください。結果が不明な場合、再送前に必ず AtCoder の「自分の提出」を確認してください。
-- 古い問題などでは `dotnet compete submit a abc001_1` のように第2引数でタスクIDを指定してください。fetch / live / preview も同様です。指定は保存されません。
+- 問題IDを上書きするには `dotnet compete submit a abc001_1` のように第2引数でタスクIDを指定してください。fetch / live / preview も同様です。指定は保存されません。
 - 専用ブラウザーは一度に1コマンドで使用します。サイト側のフォーム・認証仕様の変更によって動作しない場合があります。
 
 ## VS Code
@@ -60,13 +89,12 @@ dotnet compete submit a
 
 各問題に独立した Main.csproj を生成します。提出するのは Program.cs だけです。
 初期コードは整数を1つ読みそのまま出力する動作確認用です。問題に合わせて書き換えてください。
-`new` の実行場所に `template.cs` を置くと全問題の初期コードを差し替えられます。
 既存のコンテストフォルダーは上書きしません。
 
 ## CLI
 
 ```sh
-dotnet compete new abc350 ABCD   # A〜D を作成。省略時は A〜G
+dotnet compete new abc350 ABCD   # A〜D のみ取得。省略時は全問
 cd abc350
 dotnet compete fetch a           # abc350_a を取得。第2引数でタスクIDを指定可
 dotnet compete run a             # 標準入力から実行
