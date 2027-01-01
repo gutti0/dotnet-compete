@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [{
+    "name": "compete: active problem",
+    "type": "coreclr",
+    "request": "launch",
+    "preLaunchTask": "compete: build",
+    "program": "${fileDirname}/bin/Debug/net10.0/Main.dll",
+    "cwd": "${fileDirname}",
+    "console": "integratedTerminal"
+  }]
+}

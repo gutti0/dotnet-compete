@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "compete: build",
+      "type": "process",
+      "command": "dotnet-compete",
+      "args": ["build", "${fileDirname}"],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "compete: test",
+      "type": "process",
+      "command": "dotnet-compete",
+      "args": ["test", "${fileDirname}"],
+      "group": {"kind": "build", "isDefault": true},
+      "problemMatcher": "$msCompile",
+      "presentation": {"reveal": "always", "clear": true}
+    },
+    {
+      "label": "compete: fetch",
+      "type": "process",
+      "command": "dotnet-compete",
+      "args": ["fetch", "${fileDirname}"],
+      "problemMatcher": []
+    }
+  ]
+}
